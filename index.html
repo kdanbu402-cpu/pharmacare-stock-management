@@ -1,1 +1,420 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PharmaCare | Pharmacy Management</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+header {
+  background: #0f766e;
+  color: white;
+  padding: 22px 18px;
+}
+
+header h1 { font-size: 23px; }
+
+header p {
+  margin-top: 6px;
+  font-size: 13px;
+  color: #d1fae5;
+}
+
+.container {
+  padding: 16px;
+  max-width: 1100px;
+  margin: auto;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.card {
+  background: white;
+  padding: 18px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px #00000008;
+}
+
+.card h3 {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.card p {
+  font-size: 26px;
+  font-weight: bold;
+  margin-top: 10px;
+  color: #0f766e;
+}
+
+.panel {
+  background: white;
+  padding: 16px;
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+
+.panel h2 {
+  font-size: 18px;
+  margin-bottom: 14px;
+}
+
+input, select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  font-size: 14px;
+  background: white;
+}
+
+button {
+  padding: 11px 14px;
+  background: #0f766e;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  margin: 3px;
+}
+
+.delete { background: #dc2626; }
+.stock { background: #2563eb; }
+
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+th, td {
+  text-align: left;
+  padding: 12px 9px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13px;
+}
+
+th {
+  color: #64748b;
+  background: #f8fafc;
+}
+
+.badge {
+  padding: 5px 9px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.ok { background: #dcfce7; color: #166534; }
+.low { background: #fef3c7; color: #92400e; }
+.expired { background: #fee2e2; color: #991b1b; }
+
+.alert {
+  background: #fff7ed;
+  border-left: 4px solid #f97316;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.empty {
+  padding: 20px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+footer {
+  text-align: center;
+  padding: 20px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+@media (min-width: 700px) {
+  .cards { grid-template-columns: repeat(4, 1fr); }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>💊 PharmaCare</h1>
+<p>Integrated Pharmacy Management System for Medicine Stock</p>
+</header>
+
+<div class="container">
+
+<div class="cards">
+<div class="card"><h3>Total Medicines</h3><p id="total">0</p></div>
+<div class="card"><h3>Total Units</h3><p id="units">0</p></div>
+<div class="card"><h3>Low Stock</h3><p id="lowCount">0</p></div>
+<div class="card"><h3>Expiring Soon</h3><p id="expiryCount">0</p></div>
+</div>
+
+<div class="panel">
+<h2>➕ Add New Medicine</h2>
+
+<input id="name" placeholder="Medicine Name">
+<input id="code" placeholder="Medicine ID / Batch Number">
+
+<select id="category">
+<option value="">Select Category</option>
+<option>Tablet</option>
+<option>Capsule</option>
+<option>Syrup</option>
+<option>Injection</option>
+<option>Ointment</option>
+<option>Drops</option>
+<option>Other</option>
+</select>
+
+<input id="price" type="number" placeholder="Price per unit (₹)" min="0">
+<input id="qty" type="number" placeholder="Stock Quantity" min="0">
+<input id="expiry" type="date">
+
+<button onclick="addMedicine()">Add Medicine</button>
+</div>
+
+<div class="panel">
+<h2>⚠️ Stock Alerts</h2>
+<div id="alerts"></div>
+</div>
+
+<div class="panel">
+<h2>📦 Medicine Inventory</h2>
+
+<input id="search" placeholder="🔍 Search medicine..." oninput="render()">
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>Medicine</th>
+<th>Batch / ID</th>
+<th>Category</th>
+<th>Price</th>
+<th>Quantity</th>
+<th>Expiry</th>
+<th>Status</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody id="list"></tbody>
+</table>
+</div>
+
+<div id="empty" class="empty"></div>
+</div>
+
+</div>
+
+<footer>
+PharmaCare Management System | Student Project
+</footer>
+
+<script>
+let medicines = JSON.parse(localStorage.getItem("pharmaMedicines") || "[]");
+
+function save() {
+localStorage.setItem("pharmaMedicines", JSON.stringify(medicines));
+}
+
+function addMedicine() {
+let name = document.getElementById("name").value.trim();
+let code = document.getElementById("code").value.trim();
+let category = document.getElementById("category").value;
+let price = Number(document.getElementById("price").value);
+let qty = Number(document.getElementById("qty").value);
+let expiry = document.getElementById("expiry").value;
+
+if (!name || !code || !category || !expiry ||
+document.getElementById("price").value === "" ||
+document.getElementById("qty").value === "") {
+alert("Please fill all fields!");
+return;
+}
+
+if (price < 0 || qty < 0) {
+alert("Price and quantity cannot be negative!");
+return;
+}
+
+if (medicines.some(m => m.code.toLowerCase() === code.toLowerCase())) {
+alert("Batch ID already exists!");
+return;
+}
+
+medicines.push({name, code, category, price, qty, expiry});
+save();
+render();
+
+document.getElementById("name").value = "";
+document.getElementById("code").value = "";
+document.getElementById("category").value = "";
+document.getElementById("price").value = "";
+document.getElementById("qty").value = "";
+document.getElementById("expiry").value = "";
+
+alert("Medicine added successfully! 💊");
+}
+
+function stockChange(index, type) {
+let oldBox = document.getElementById("stockBox");
+if (oldBox) oldBox.remove();
+
+let box = document.createElement("div");
+box.id = "stockBox";
+box.style.cssText = "position:fixed;top:30%;left:5%;width:90%;background:white;padding:25px;border-radius:15px;box-shadow:0 0 0 1000px #0008;z-index:99999";
+
+box.innerHTML = `
+<h3 style="color:#0f766e;margin-bottom:15px">
+${type === "in" ? "Add Stock" : "Remove Stock"}
+</h3>
+<input id="stockAmount" type="number" placeholder="Enter quantity" min="1" style="width:100%;padding:15px;font-size:18px;border:1px solid #aaa;border-radius:8px">
+<br><br>
+<button onclick="applyStockChange(${index},'${type}')">Confirm</button>
+<button onclick="document.getElementById('stockBox').remove()" style="background:#777">Cancel</button>
+`;
+
+document.body.appendChild(box);
+}
+
+function applyStockChange(index, type) {
+let amount = Number(document.getElementById("stockAmount").value);
+
+if (!Number.isInteger(amount) || amount <= 0) {
+alert("Enter a valid quantity!");
+return;
+}
+
+if (type === "out" && amount > medicines[index].qty) {
+alert("Insufficient stock!");
+return;
+}
+
+if (type === "in") medicines[index].qty += amount;
+else medicines[index].qty -= amount;
+
+save();
+render();
+document.getElementById("stockBox").remove();
+}
+
+function deleteMedicine(index) {
+if (confirm("Delete this medicine?")) {
+medicines.splice(index, 1);
+save();
+render();
+}
+}
+
+function getStatus(m) {
+let today = new Date();
+today.setHours(0,0,0,0);
+
+let exp = new Date(m.expiry + "T00:00:00");
+let days = Math.ceil((exp-today)/(1000*60*60*24));
+
+if (days < 0) return {text:"Expired",class:"expired",days};
+if (days <= 30) return {text:"Expiring",class:"low",days};
+if (m.qty <= 10) return {text:"Low Stock",class:"low",days};
+return {text:"Available",class:"ok",days};
+}
+
+function render() {
+let search = document.getElementById("search").value.toLowerCase();
+
+let filtered = medicines.filter(m =>
+m.name.toLowerCase().includes(search) ||
+m.code.toLowerCase().includes(search) ||
+m.category.toLowerCase().includes(search)
+);
+
+document.getElementById("total").textContent = medicines.length;
+document.getElementById("units").textContent = medicines.reduce((sum,m)=>sum+m.qty,0);
+document.getElementById("lowCount").textContent = medicines.filter(m=>m.qty<=10).length;
+document.getElementById("expiryCount").textContent = medicines.filter(m=>getStatus(m).days<=30).length;
+
+let list = document.getElementById("list");
+list.innerHTML = "";
+
+document.getElementById("empty").textContent = filtered.length===0 ? "No medicines found." : "";
+
+filtered.forEach(m => {
+let index = medicines.indexOf(m);
+let status = getStatus(m);
+
+list.innerHTML += `
+<tr>
+<td><b>${escapeHTML(m.name)}</b></td>
+<td>${escapeHTML(m.code)}</td>
+<td>${escapeHTML(m.category)}</td>
+<td>₹${m.price.toFixed(2)}</td>
+<td>${m.qty}</td>
+<td>${m.expiry}</td>
+<td><span class="badge ${status.class}">${status.text}</span></td>
+<td>
+<button class="stock" onclick="stockChange(${index},'in')">+ In</button>
+<button class="stock" onclick="stockChange(${index},'out')">- Out</button>
+<button class="delete" onclick="deleteMedicine(${index})">Delete</button>
+</td>
+</tr>`;
+});
+
+let alerts = document.getElementById("alerts");
+alerts.innerHTML = "";
+
+let warningItems = medicines.filter(m => m.qty<=10 || getStatus(m).days<=30);
+
+if (warningItems.length===0) {
+alerts.innerHTML='<div class="empty">All stocks are normal 🎉</div>';
+} else {
+warningItems.forEach(m=>{
+let status=getStatus(m);
+alerts.innerHTML+=`
+<div class="alert">
+⚠️ <b>${escapeHTML(m.name)}</b> — ${status.text}
+${status.days<0 ? "(" + Math.abs(status.days) + " days expired)" :
+status.days<=30 ? "(" + status.days + " days left)" :
+"(" + m.qty + " units remaining)"}
+</div>`;
+});
+}
+}
+
+function escapeHTML(text) {
+return String(text).replace(/[&<>"']/g,char=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+})[char]);
+}
+
+render();
+</script>
+</body>
+</html>
+
